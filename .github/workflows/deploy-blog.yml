@@ -1,0 +1,78 @@
+name: Deploy blog to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'posts/**'
+      - 'assets/**'
+      - 'scripts/**'
+      - '.github/workflows/deploy-blog.yml'
+  workflow_dispatch:
+
+# The published site is a Pages project site for this repository, served at
+# https://rollroyces.github.io/blog/ — the same pattern deepcatch uses.
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Serialise the deploys: Pages hosts one build at a time, and a run that is
+# cancelled mid-flight can leave its artifact uploaded to blob storage but NOT
+# registered with the artifact API -- the next deploy then fails with
+# "Found 0 artifact(s)" even though its own upload succeeded. GitHub's own
+# Pages template uses "cancel-in-progress: false" for the same reason.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Install build dependencies
+        run: pip install --disable-pip-version-check markdown PyYAML
+
+      - name: Verify the committed site matches posts/
+        # The gate: a published site that has drifted from its source is a
+        # silent lie. This fails the build when _site/ is stale, so the
+        # deployment can never ship something different from the Markdown.
+        run: python3 scripts/build_site.py --check
+
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: ./_site
+
+      # Wait for the artifact to become visible.
+      # The deploy step finds the artifact by NAME through the artifact LIST
+      # API, and that list can lag a second or two behind the upload's own
+      # "Artifact github-pages has been successfully uploaded!" message.
+      - name: Wait for the artifact to be visible
+        run: sleep 20
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

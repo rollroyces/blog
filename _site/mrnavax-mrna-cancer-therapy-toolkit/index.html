@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eleven tools and twelve model adapters: building a usable Python layer over the mRNA-therapy AI literature — Royce Lam</title>
+<meta name="description" content="mrnavax turns a scattered set of published papers into CLI subcommands and typed Protocol contracts — stdlib-only core, 387 tests, PyPI-published">
+<meta name="author" content="Royce Lam">
+<link rel="canonical" href="https://rollroyces.github.io/blog/mrnavax-mrna-cancer-therapy-toolkit/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Royce Lam">
+<meta property="og:title" content="Eleven tools and twelve model adapters: building a usable Python layer over the mRNA-therapy AI literature — Royce Lam">
+<meta property="og:description" content="mrnavax turns a scattered set of published papers into CLI subcommands and typed Protocol contracts — stdlib-only core, 387 tests, PyPI-published">
+<meta property="og:url" content="https://rollroyces.github.io/blog/mrnavax-mrna-cancer-therapy-toolkit/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="application/atom+xml" title="Royce Lam — Writing" href="https://rollroyces.github.io/blog/feed.xml">
+<link rel="stylesheet" href="/blog/assets/css/blog.css">
+
+</head>
+<body>
+<header class="site-header" role="banner">
+<div class="wrap header-inner">
+  <a class="brand" href="/">
+    <span class="brand-name">Royce</span>
+    <span class="brand-sub">ML &times; Bioinformatics Engineer</span>
+  </a>
+  <nav class="site-nav" aria-label="Primary"><a href="/blog/">Writing</a><a href="/">Site</a><a href="https://github.com/rollroyces">GitHub</a><a href="https://orcid.org/0009-0008-9113-769X">ORCID</a></nav>
+</div>
+</header>
+<main id="main">
+<article class="article">
+<div class="content-wrap">
+  <h1>Eleven tools and twelve model adapters: building a usable Python layer over the mRNA-therapy AI literature</h1>
+  <p class="subtitle">mrnavax turns a scattered set of published papers into CLI subcommands and typed Protocol contracts — stdlib-only core, 387 tests, PyPI-published</p>
+  <p class="byline"><time datetime="2026-11-01">01 November 2026</time> &middot; Royce Lam &middot; <a href="https://github.com/rollroyces/mrnavax">source repo</a></p>
+  <img class="hero-img" src="/blog/assets/mrnavax-pipeline.svg" alt="The mrnavax pipeline — codon → variant → neoantigen → trial → LNP → manufactured mRNA."><p class="hero-cap">The mrnavax pipeline — codon → variant → neoantigen → trial → LNP → manufactured mRNA.</p>
+  <details class="toc" open><summary>Contents</summary><div class="toc">
+<ul>
+<li><a href="#the-eleven-tools">The eleven tools</a></li>
+<li><a href="#why-protocol-contracts-instead-of-direct-dependencies">Why Protocol contracts instead of direct dependencies</a></li>
+<li><a href="#the-backend-integrity-checks">The backend integrity checks</a></li>
+<li><a href="#adding-a-new-tool">Adding a new tool</a></li>
+<li><a href="#packaging-and-release-engineering">Packaging and release engineering</a></li>
+<li><a href="#why-the-mock-mode-matters-more-than-it-sounds">Why the mock mode matters more than it sounds</a></li>
+<li><a href="#whats-next">What's next</a></li>
+<li><a href="#where-to-start">Where to start</a></li>
+</ul>
+</div>
+</details>
+  <p>There's a specific kind of frustration that anyone who's tried to build on the mRNA-therapy AI literature will recognize. The papers are good. The methods are real. But every one of them is a separate repository with its own dependency set, its own preprocessing assumptions, and its own idea of what a "result object" looks like. Six months into a project you're maintaining five virtual environments and reimplementing the same sequence-parsing helper for the third time.</p>
+<p><a href="https://github.com/rollroyces/mrnavax"><code>mrnavax</code></a> started as my attempt to stop doing that. It's a Python package with <strong>eleven small runnable tools</strong> that map 1-to-1 onto the published AI leverage points in mRNA cancer therapy, plus a <strong>typed integration contract for every published foundation model in the field</strong>.</p>
+<p>The design constraint I set at the start was strict: <strong>the core is stdlib-only</strong>. No numpy, no torch, no pandas in the core path. Everything that needs a heavy model goes behind a Protocol contract.</p>
+<h2 id="the-eleven-tools">The eleven tools</h2>
+<p>Each tool is a CLI subcommand and imports cleanly as a Python module. They group into four layers:</p>
+<p><strong>Sequence design</strong><br />
+- <code>codon</code> — CAI, GC content, rare-codon analysis<br />
+- <code>construct</code> — construct assembly with CAI reporting<br />
+- <code>utr-design</code> — combined UTR scoring<br />
+- <code>LinearDesign</code> — the O(L) linear-time Pareto-optimal mRNA design DP<br />
+- <code>RiboDecode</code> — integration with the Li et al. 2025 ribosome-decoding model</p>
+<p><strong>Variant prioritization</strong><br />
+- <code>variant-regulatory</code> — variant classification with high-impact calling<br />
+- <code>AlphaMissense</code> — integration with Cheng et al. 2023<br />
+- <code>BLOSUM62</code> + Chou-Fasman — substitution and secondary-structure heuristics</p>
+<p><strong>Therapeutic targeting</strong><br />
+- <code>neoantigen</code> — candidate generation<br />
+- <code>trial</code> — TrialGPT-style clinical-trial matching, with the Sim-ICL in-context-learning approach<br />
+- <code>lnp</code> — lipid-nanoparticle composition targeting<br />
+- <code>scrna</code> — single-cell expression analysis with clustering<br />
+- <code>spatial</code> — tissue module discovery<br />
+- <code>manufacture</code> — manufacturability scoring with pass/fail checks</p>
+<p>And <code>predict</code>, which upgrades from a mock to a <strong>live AlphaGenome Atlas</strong> call when an API key is configured.</p>
+<p>The end-to-end run is the point:</p>
+<pre><code class="language-text">mrnavax end-to-end demo (mock mode)
+
+  codon                CAI=0.720, n_codons=169
+  neoantigen           8 candidates
+  trial                top-1 = NCT00000003
+  lnp                  target=lung, cargo=sarna
+  scrna                10 cells × 9 genes, 4 clusters (tumor=3)
+  manufacture          score=0.887, 7 pass / 8 total
+  spatial              10 tissue modules
+  construct            384 nt, CAI=0.887
+  utr-design           combined=0.807
+  variant-regulatory   6 variants, 6 high-impact
+  predict              score=1.000, classification=high
+</code></pre>
+<p>All eleven tools, roughly thirty seconds of real runtime, <strong>zero model downloads</strong>. The mock mode isn't a toy — it's the default so that the package is usable in CI, in a container, or on a laptop with no GPU, and so the tests don't depend on network access to five different model providers.</p>
+<h2 id="why-protocol-contracts-instead-of-direct-dependencies">Why Protocol contracts instead of direct dependencies</h2>
+<p>The published foundation models in this field — RiboDecode, STModule, ESM2 + the APLM pattern, TrialGPT + Sim-ICL, AlphaGenome Atlas — each live in its own repository with its own heavy dependency tree.</p>
+<p>If you depend on them directly, your project inherits all of them, and any two of them might pin incompatible versions of <code>torch</code> or <code>transformers</code>. That's how you end up with four separate environments and a resolver fight every time one upstream releases.</p>
+<p>So mrnavax defines a <strong>Protocol</strong> — a structural type — for each model integration. The core defines the contract; the model itself is an optional extra you install separately:</p>
+<pre><code class="language-python">class NeoantigenPredictor(Protocol):
+    def predict(self, variants: Sequence[Variant], context: Context) -&gt; list[Candidate]: ...
+</code></pre>
+<p>Any object with that shape satisfies the contract, whether it's the real model, a mock, or your own implementation. The core never imports a model. The heavy dependencies live behind optional extras (<code>mrnavax[models]</code>, <code>mrnavax[ribodecode]</code>, and so on).</p>
+<p>Three things fall out of this:</p>
+<ol>
+<li><strong>The package installs fast and stays small.</strong> Core is stdlib-only; <code>pip install mrnavax</code> doesn't pull a GPU stack.</li>
+<li><strong>Tests run without models.</strong> The mock implementations are the test fixtures. 387 tests, no network.</li>
+<li><strong>You can swap models.</strong> If a better neoantigen model appears next year, you implement the Protocol and nothing else changes.</li>
+</ol>
+<p>That last point is the real payoff. In a field where the best model changes every few months, the contract is the stable thing.</p>
+<h2 id="the-backend-integrity-checks">The backend integrity checks</h2>
+<p>Twelve real-model adapters means twelve places where the abstraction could quietly lie — an adapter that returns a slightly different shape, a version drift in an upstream API, a silently-degraded fallback.</p>
+<p>mrnavax ships <strong>36 backend integrity checks</strong> that verify each adapter still satisfies its contract. These run in CI, so a breaking upstream change surfaces as a failing check rather than as a wrong result three months later.</p>
+<p>It's unglamorous work and it's the difference between "we integrate with these models" and "we integrate with these models <em>and can prove we still do</em>."</p>
+<h2 id="adding-a-new-tool">Adding a new tool</h2>
+<p>Because the core is stdlib-only and every model sits behind a Protocol, adding a new tool is a bounded, mechanical job:</p>
+<ol>
+<li><strong>Define the data types.</strong> Plain dataclasses or Pydantic models for the inputs and outputs. These are the package's public contract, so they need to be stable and well-documented.</li>
+<li><strong>Write the pure implementation.</strong> The stdlib-only path — the heuristic, the DP, the algorithm. This is the part that's fast, dependency-free, and testable in isolation.</li>
+<li><strong>Write the Protocol</strong> for the model-backed variant, if the tool has one.</li>
+<li><strong>Implement the adapter</strong> in an optional extra, with the model behind it.</li>
+<li><strong>Add the integrity check</strong> that verifies the adapter satisfies its contract.</li>
+<li><strong>Add the CLI subcommand</strong> and the module-level import path.</li>
+</ol>
+<p>The mock implementation falls out of step 2 for free — if you can write the pure heuristic, you can write the mock, and the mock becomes the test fixture. This is why the test suite runs 387 tests without downloading a single model.</p>
+<p>The protocol boundary is also what makes the tool <em>composable</em>. Because <code>neoantigen</code> returns a stable type and <code>trial</code> accepts one, you can chain them without either tool knowing the other exists. The end-to-end demo chains eleven of them in sequence.</p>
+<h2 id="packaging-and-release-engineering">Packaging and release engineering</h2>
+<p>mrnavax is a <strong>published PyPI package</strong> (currently v0.34.6), which sounds like a detail and isn't:</p>
+<ul>
+<li><strong>Semantic versioning</strong>, with releases that actually mean something — the version number tells you whether an API changed.</li>
+<li><strong>Python 3.11–3.14</strong> support, tested across the range.</li>
+<li><strong>AGPL-3.0-or-later</strong> with a <strong>commercial license</strong> option, matching my other bioinformatics work.</li>
+<li><strong>Three documentation locales.</strong></li>
+<li><strong>CI badges</strong> on the README that reflect real passing runs.</li>
+<li><strong>A 60-second quick start.</strong> The whole point of the package is that you can get from <code>pip install</code> to a meaningful result before your coffee gets cold.</li>
+</ul>
+<h2 id="why-the-mock-mode-matters-more-than-it-sounds">Why the mock mode matters more than it sounds</h2>
+<p>Every AI-for-science package I look at either requires API keys to run at all, or ships a demo that only works for the author. mrnavax runs the full eleven-tool pipeline in mock mode with zero downloads, and the tests exercise that path.</p>
+<p>For research code that has to be reproducible, this is the difference between a pipeline someone can re-run in two years and a pipeline that requires the author's laptop state. Reproducibility isn't a nice-to-have in a field where the models change quarterly — it's the only way anyone can check your work.</p>
+<h2 id="whats-next">What's next</h2>
+<ul>
+<li><strong>More real-model adapters</strong> — the Protocol contracts are in place; each new integration is a small, isolated job</li>
+<li><strong>A <code>predict</code> path that composes multiple backends</strong> with a documented ensemble strategy</li>
+<li><strong>Deeper <code>scRNA</code> and <code>spatial</code> integration</strong> with more published foundation models</li>
+</ul>
+<h2 id="where-to-start">Where to start</h2>
+<pre><code class="language-bash">pip install mrnavax
+mrnavax codon --sequence dna.fa --report
+</code></pre>
+<p>Read the quick start, run the end-to-end demo, then pick the layer you care about. Docs at <a href="https://github.com/rollroyces/mrnavax">mrnavax.github.io</a>.</p>
+<p>The repo is <a href="https://github.com/rollroyces/mrnavax">github.com/rollroyces/mrnavax</a> — package on <a href="https://pypi.org/project/mrnavax/">PyPI</a>. If you're building on the mRNA-therapy literature and want to compare notes on Protocol design or model adapters, open an issue or email me.</p>
+<p>— Royce</p>
+  <p class="back"><a href="/blog/">&larr; All writing</a></p>
+</div>
+</article>
+</main>
+<footer class="site-footer" role="contentinfo">
+<div class="wrap footer-inner">
+  <ul class="footer-links">
+    <li><a href="mailto:roycelam@umich.edu">roycelam@umich.edu</a></li>
+    <li><a href="https://github.com/rollroyces" rel="me noopener">GitHub</a></li>
+    <li><a href="https://rollroyces.github.io/blog/feed.xml">RSS</a></li>
+    <li><a href="https://orcid.org/0009-0008-9113-769X" rel="me noopener">ORCID</a></li>
+  </ul>
+  <p class="footer-meta">
+    <span>&copy; 2026 Royce Lam</span>
+    <span>Source: <a href="https://github.com/rollroyces/blog">rollroyces/blog</a></span>
+  </p>
+</div>
+</footer>
+</body>
+</html>

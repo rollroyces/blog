@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Production document AI: a six-stage pipeline with 23 LLM backends, HITL review, and a built-in eval harness — Royce Lam</title>
+<meta name="description" content="What it actually takes to ship AI document processing that someone can run in production — schema-driven extraction, human-in-the-loop review, and measuring per-field accuracy instead of vibes">
+<meta name="author" content="Royce Lam">
+<link rel="canonical" href="https://rollroyces.github.io/blog/py-idp-production-document-ai/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Royce Lam">
+<meta property="og:title" content="Production document AI: a six-stage pipeline with 23 LLM backends, HITL review, and a built-in eval harness — Royce Lam">
+<meta property="og:description" content="What it actually takes to ship AI document processing that someone can run in production — schema-driven extraction, human-in-the-loop review, and measuring per-field accuracy instead of vibes">
+<meta property="og:url" content="https://rollroyces.github.io/blog/py-idp-production-document-ai/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="application/atom+xml" title="Royce Lam — Writing" href="https://rollroyces.github.io/blog/feed.xml">
+<link rel="stylesheet" href="/blog/assets/css/blog.css">
+
+</head>
+<body>
+<header class="site-header" role="banner">
+<div class="wrap header-inner">
+  <a class="brand" href="/">
+    <span class="brand-name">Royce</span>
+    <span class="brand-sub">ML &times; Bioinformatics Engineer</span>
+  </a>
+  <nav class="site-nav" aria-label="Primary"><a href="/blog/">Writing</a><a href="/">Site</a><a href="https://github.com/rollroyces">GitHub</a><a href="https://orcid.org/0009-0008-9113-769X">ORCID</a></nav>
+</div>
+</header>
+<main id="main">
+<article class="article">
+<div class="content-wrap">
+  <h1>Production document AI: a six-stage pipeline with 23 LLM backends, HITL review, and a built-in eval harness</h1>
+  <p class="subtitle">What it actually takes to ship AI document processing that someone can run in production — schema-driven extraction, human-in-the-loop review, and measuring per-field accuracy instead of vibes</p>
+  <p class="byline"><time datetime="2026-11-01">01 November 2026</time> &middot; Royce Lam &middot; <a href="https://github.com/rollroyces/py-idp">source repo</a></p>
+  <img class="hero-img" src="/blog/assets/py-idp-hitl.svg" alt="The py-idp HITL review console — queued documents, extracted fields, and inline correction."><p class="hero-cap">The py-idp HITL review console — queued documents, extracted fields, and inline correction.</p>
+  <details class="toc" open><summary>Contents</summary><div class="toc">
+<ul>
+<li><a href="#the-six-stage-pipeline">The six-stage pipeline</a></li>
+<li><a href="#23-llm-backends-and-why-thats-a-design-choice">23 LLM backends, and why that's a design choice</a></li>
+<li><a href="#auto-chunking-for-oversized-documents">Auto-chunking for oversized documents</a></li>
+<li><a href="#self-hosted-ocr">Self-hosted OCR</a></li>
+<li><a href="#the-eval-harness-and-per-field-eval-reports">The eval harness, and per-field eval reports</a></li>
+<li><a href="#whats-in-the-box">What's in the box</a></li>
+<li><a href="#honest-limitations">Honest limitations</a></li>
+<li><a href="#where-to-start">Where to start</a></li>
+</ul>
+</div>
+</details>
+  <p>Most "AI document processing" demos are a prompt, a JSON schema, and a regex for the phone number. They work on the one invoice the author kept around while writing the demo. Then someone points it at a real document pile and it falls apart in four specific ways:</p>
+<ol>
+<li>The documents are bigger than the context window.</li>
+<li>The schema isn't given — you have to discover it.</li>
+<li>The OCR is mediocre and nobody can fix a misread number.</li>
+<li>Nobody can tell you whether the extraction is <em>correct</em>, only whether it ran.</li>
+</ol>
+<p><a href="https://github.com/rollroyces/py-idp"><code>py-idp</code></a> is my attempt at the version that survives contact with production. It's a general-purpose, AI-enabled Intelligent Document Processing library for Python, and this post is about the design decisions that matter.</p>
+<h2 id="the-six-stage-pipeline">The six-stage pipeline</h2>
+<p>Everything in py-idp is organized around a fixed pipeline:</p>
+<pre><code>parse → classify → extract → assess → validate → HITL
+</code></pre>
+<p>Each stage has a narrow job, and each stage's output is inspectable. That last part is the important one: when a document comes out wrong, you can point at <em>which</em> stage made it wrong.</p>
+<p><strong>parse</strong> turns bytes into structured text. This is where multi-page PDFs, scanned documents, and mixed-format uploads get turned into text + page metadata + embedded images. The stage has to survive documents where text and image are interleaved.</p>
+<p><strong>classify</strong> assigns the document to a type. Given the type, the extraction stage knows which schema to use and what "valid" means for this document class. Classification is also where you decide <em>which</em> schema applies when the caller didn't specify one.</p>
+<p><strong>extract</strong> pulls fields. This is where the LLM work happens, and it's where the schema comes from: <strong>Pydantic-schema-driven</strong>. Fields are defined as typed Python objects, so the contract between "what I want" and "what the model produces" is checked by the type system, not by a hope and a <code>try/except</code>.</p>
+<p><strong>assess</strong> scores the extraction — confidence, field-level flags, "this value looks wrong for this document type." It's the stage that decides what needs human attention.</p>
+<p><strong>validate</strong> runs business rules over the extracted values. Not "is this a valid date" (the type system handled that) but "is this invoice total equal to the sum of its line items" or "does this employee's start date precede their first payroll record."</p>
+<p><strong>HITL</strong> is the human-in-the-loop review console. Documents the earlier stages flagged get queued for a person, who can correct fields inline and submit. Corrections flow back into the eval harness as labeled examples.</p>
+<h2 id="23-llm-backends-and-why-thats-a-design-choice">23 LLM backends, and why that's a design choice</h2>
+<p>py-idp supports <strong>23 LLM backends</strong> behind one interface — OpenAI, Anthropic, DeepSeek, Qwen, Gemini, Mistral, Groq, Ollama, llama.cpp, vLLM, and a dozen more, plus local/self-hosted options.</p>
+<p>The reason to support that many isn't flexappeal. It's two concrete engineering reasons:</p>
+<p><strong>Routing.</strong> Different backends are good at different things. A large cloud model handles hard extraction on complex layouts; a small local model handles the 80% of documents that are simple, at a fraction of the cost and with no data leaving your network. Once you have a router, you need the backends to be swappable.</p>
+<p><strong>Testing.</strong> When you have one backend, your test suite tests one vendor's API behavior. When you have twenty-three, your test suite tests <em>your</em> abstraction — which is the thing that actually needs testing. A regression in the adapter layer shows up immediately instead of as a production surprise.</p>
+<p>The interface is deliberately small: given a prompt and a schema, return typed values. Every adapter implements the same protocol, and a small integrity-check suite verifies each adapter behaves the way the abstraction claims. This is also why the project ships with a commercial license option — the backends themselves are third-party services and someone using this in a regulated environment will want a support contract.</p>
+<h2 id="auto-chunking-for-oversized-documents">Auto-chunking for oversized documents</h2>
+<p>Documents that exceed the context window are the most common failure in real deployments. The naive approaches are both bad:</p>
+<ul>
+<li><strong>Truncate.</strong> You silently lose the back half of a 200-page contract.</li>
+<li><strong>Naive fixed-size chunking.</strong> You cut through tables, rows split across chunk boundaries, and you get fragments that are meaningless to a schema.</li>
+</ul>
+<p>py-idp's auto-chunking is <strong>schema-aware</strong>: it uses the target field structure to decide what's a sensible boundary, and it tracks which chunk produced which field so that conflicting values across chunks can be detected rather than silently overwritten. If two chunks disagree about <code>invoice_total</code>, that's a signal for the assess stage, not a coin flip.</p>
+<h2 id="self-hosted-ocr">Self-hosted OCR</h2>
+<p>The OCR story is: <strong>Nanonets-OCR2-3B</strong>, self-hosted. You can point it at a local model server and keep document images inside your own infrastructure.</p>
+<p>This matters for a category of users that cloud API pricing quietly excludes — anyone handling documents they can't send to a third party. Self-hosted OCR also means the OCR model can be tuned for a document class (a specific font, a specific scan quality, a specific layout) without waiting on a vendor.</p>
+<h2 id="the-eval-harness-and-per-field-eval-reports">The eval harness, and per-field eval reports</h2>
+<p>This is the part I'd argue most differentiates a real production system from a demo: <strong>py-idp ships a built-in eval harness, and v0.5 added async pipeline execution with per-field eval reports.</strong></p>
+<p>The problem this solves is that "how good is your document AI" is not a single number. Overall accuracy can look fine while one critical field — <code>total_due</code>, <code>policy_number</code> — is wrong 8% of the time. That field is what causes the business problem. Aggregating it away is how you end up with a system that scores 94% and still isn't usable.</p>
+<p>Per-field eval reports give you the breakdown: accuracy, confusion, and failure examples <em>per field</em>, so you can see which field to fix first and whether your last change helped the one you cared about and hurt others.</p>
+<pre><code>eva eval --dataset labeled/ --per-field --report eval-report.json
+</code></pre>
+<p>The eval harness and the HITL console are the same loop: HITL corrections become labeled data, labeled data becomes eval sets, eval sets tell you what to improve next. That loop is the actual product.</p>
+<h2 id="whats-in-the-box">What's in the box</h2>
+<ul>
+<li><strong>Six-stage pipeline</strong> with each stage independently inspectable</li>
+<li><strong>23 LLM backends</strong> behind one typed interface, with adapter integrity checks</li>
+<li><strong>Pydantic-schema-driven</strong> extraction, plus <strong>AI-driven schema discovery</strong> when you don't have a schema yet</li>
+<li><strong>Self-hosted OCR</strong> via Nanonets-OCR2-3B</li>
+<li><strong>Auto-chunking</strong> for oversized documents</li>
+<li><strong>Async pipeline</strong> + per-field eval reports (v0.5)</li>
+<li><strong>Built-in eval harness</strong> with a labeling loop fed by HITL corrections</li>
+<li><strong>Production FastAPI</strong> service + a public <code>idp.console</code> for HITL review</li>
+<li><strong>Trilingual docs</strong> — English, 繁體中文, 简体中文</li>
+<li><strong>92% test coverage</strong>, 1000-example fuzzers, semantic-versioned releases</li>
+<li><strong>AGPL-3.0-or-later</strong>, with a commercial license available</li>
+</ul>
+<h2 id="honest-limitations">Honest limitations</h2>
+<ul>
+<li><strong>Schema discovery is a starting point, not a finished schema.</strong> The AI-driven discovery gets you 80% there; the last 20% is domain knowledge you have to supply.</li>
+<li><strong>Per-field eval reports need labeled data.</strong> The harness tells you what's broken; you have to tell it what right looks like.</li>
+<li><strong>Self-hosted OCR still needs GPU budget.</strong> Nanonets-OCR2-3B on your own hardware isn't free, it's just self-hosted.</li>
+<li><strong>The commercial license is a real consideration</strong> if you're building a product on top of this — AGPL has obligations, and the commercial route exists for exactly that reason.</li>
+</ul>
+<h2 id="where-to-start">Where to start</h2>
+<pre><code class="language-bash">pip install py-idp
+</code></pre>
+<p>Define your fields as a Pydantic model, point it at a directory of documents, and let the HITL console catch what the model gets wrong. If you want the shape of the thing first, the docs site has the stage-by-stage walkthrough.</p>
+<p>The repo is <a href="https://github.com/rollroyces/py-idp">github.com/rollroyces/py-idp</a> — docs at <a href="https://github.com/rollroyces/py-idp">rollroyces.github.io/py-idp</a>, package on <a href="https://pypi.org/project/py-idp/">PyPI</a>. If you're running document AI in production and want to compare notes on eval methodology or HITL UX, open an issue or email me.</p>
+<p>— Royce</p>
+  <p class="back"><a href="/blog/">&larr; All writing</a></p>
+</div>
+</article>
+</main>
+<footer class="site-footer" role="contentinfo">
+<div class="wrap footer-inner">
+  <ul class="footer-links">
+    <li><a href="mailto:roycelam@umich.edu">roycelam@umich.edu</a></li>
+    <li><a href="https://github.com/rollroyces" rel="me noopener">GitHub</a></li>
+    <li><a href="https://rollroyces.github.io/blog/feed.xml">RSS</a></li>
+    <li><a href="https://orcid.org/0009-0008-9113-769X" rel="me noopener">ORCID</a></li>
+  </ul>
+  <p class="footer-meta">
+    <span>&copy; 2026 Royce Lam</span>
+    <span>Source: <a href="https://github.com/rollroyces/blog">rollroyces/blog</a></span>
+  </p>
+</div>
+</footer>
+</body>
+</html>

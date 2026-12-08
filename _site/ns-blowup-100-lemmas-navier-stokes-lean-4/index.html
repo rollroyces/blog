@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>100 theorems toward Navier–Stokes regularity in Lean 4 — Royce Lam</title>
+<meta name="description" content="What I learned formalizing 100+ lemmas on the way to a regularity proof for the incompressible Navier–Stokes equations — and why I think machine-checked math is now within reach for serious research">
+<meta name="author" content="Royce Lam">
+<link rel="canonical" href="https://rollroyces.github.io/blog/ns-blowup-100-lemmas-navier-stokes-lean-4/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Royce Lam">
+<meta property="og:title" content="100 theorems toward Navier–Stokes regularity in Lean 4 — Royce Lam">
+<meta property="og:description" content="What I learned formalizing 100+ lemmas on the way to a regularity proof for the incompressible Navier–Stokes equations — and why I think machine-checked math is now within reach for serious research">
+<meta property="og:url" content="https://rollroyces.github.io/blog/ns-blowup-100-lemmas-navier-stokes-lean-4/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" type="application/atom+xml" title="Royce Lam — Writing" href="https://rollroyces.github.io/blog/feed.xml">
+<link rel="stylesheet" href="/blog/assets/css/blog.css">
+
+</head>
+<body>
+<header class="site-header" role="banner">
+<div class="wrap header-inner">
+  <a class="brand" href="/">
+    <span class="brand-name">Royce</span>
+    <span class="brand-sub">ML &times; Bioinformatics Engineer</span>
+  </a>
+  <nav class="site-nav" aria-label="Primary"><a href="/blog/">Writing</a><a href="/">Site</a><a href="https://github.com/rollroyces">GitHub</a><a href="https://orcid.org/0009-0008-9113-769X">ORCID</a></nav>
+</div>
+</header>
+<main id="main">
+<article class="article">
+<div class="content-wrap">
+  <h1>100 theorems toward Navier–Stokes regularity in Lean 4</h1>
+  <p class="subtitle">What I learned formalizing 100+ lemmas on the way to a regularity proof for the incompressible Navier–Stokes equations — and why I think machine-checked math is now within reach for serious research</p>
+  <p class="byline"><time datetime="2026-10-15">15 October 2026</time> &middot; Royce Lam &middot; <a href="https://github.com/rollroyces/ns-blowup">source repo</a></p>
+  <img class="hero-img" src="/blog/assets/ns-blowup-hero.jpg" alt="Flow streamlines and a proof dependency graph — the two halves of the ns-blowup formalization."><p class="hero-cap">Flow streamlines and a proof dependency graph — the two halves of the ns-blowup formalization.</p>
+  <details class="toc" open><summary>Contents</summary><div class="toc">
+<ul>
+<li><a href="#what-were-actually-proving-and-what-were-not">What we're actually proving (and what we're not)</a></li>
+<li><a href="#why-formalize-it-at-all">Why formalize it at all?</a></li>
+<li><a href="#what-100-theorems-looks-like-in-practice">What 100 theorems looks like in practice</a></li>
+<li><a href="#three-things-i-didnt-expect-to-learn">Three things I didn't expect to learn</a></li>
+<li><a href="#whats-next">What's next</a></li>
+<li><a href="#what-this-isnt">What this isn't</a></li>
+<li><a href="#for-people-who-want-to-start">For people who want to start</a></li>
+</ul>
+</div>
+</details>
+  <p>The Clay Millennium Problem asks whether the 3D incompressible Navier–Stokes equations either have smooth global-in-time solutions or develop a finite-time singularity ("blow-up"). The problem is famously hard. I'm not going to solve it here. What I <em>am</em> doing is pushing on the regularity side of the dichotomy, and I've now formalized 100+ intermediate results in Lean 4 + Mathlib4 as scaffolding toward a machine-checked regularity argument.</p>
+<p>This post is about what those 100 theorems look like, why I think the formal path is now viable for serious PDE research, and what I learned along the way that I didn't expect.</p>
+<h2 id="what-were-actually-proving-and-what-were-not">What we're actually proving (and what we're not)</h2>
+<p>To be clear about scope: this project (<a href="https://github.com/rollroyces/ns-blowup"><code>ns-blowup</code></a>, sister to my Erdős #125 work at <a href="https://github.com/rollroyces/erdos-125"><code>erdos-125</code></a>) is a <em>regularity-direction</em> effort. We're trying to prove conditions under which smooth initial data produce smooth global solutions — Ladyzhenskaya's framework, Tao's averaged estimates, discrete bridges between continuous and discrete formulations. The other direction — exhibiting a blow-up — is a different research program and not what this codebase is for.</p>
+<p>The 100+ theorems are intermediate. None of them individually is a "big result" in the way a Clay-Millennium paper would be. They're the supporting cast: energy inequalities, projection bounds, oscillation lemmas, paradifferential commutator estimates, discrete-to-continuous compactness arguments. The hard part is that <em>all</em> of them have to hold simultaneously, with the right constants, for the final argument to go through.</p>
+<h2 id="why-formalize-it-at-all">Why formalize it at all?</h2>
+<p>There are two reasons a PDE researcher would formalize their work in Lean 4 today:</p>
+<ol>
+<li>
+<p><strong>Confidence.</strong> A 30-page analytic argument with 200 estimates is one wrong index away from collapse. Machine-checked math eliminates a class of errors that humans make reliably. For a problem where the existing literature has known gaps and corrections, this is more than aesthetic — it's substantive.</p>
+</li>
+<li>
+<p><strong>Compounding.</strong> Once a lemma is in Mathlib, you can use it across projects. Every formalization I've contributed (or built atop) is now reusable for the next person working on fluid dynamics, harmonic analysis, or numerical PDE. That's a different compounding than informal papers give you.</p>
+</li>
+</ol>
+<p>The historical objection — that Lean 4 is too slow for serious analytic math — was true in 2023 and is increasingly less true in 2026. The Mathlib analysis library has caught up significantly. There are now non-trivial results on Sobolev spaces, Littlewood–Paley theory, and dispersive PDEs that didn't exist 18 months ago.</p>
+<h2 id="what-100-theorems-looks-like-in-practice">What 100 theorems looks like in practice</h2>
+<p>The codebase is organized as a directed-acyclic dependency graph: definitions at the bottom, lemmas in the middle, the target regularity statement at the top. Here's roughly what 100 theorems means in this domain:</p>
+<ul>
+<li>
+<p><strong>Foundations (~15 lemmas).</strong> Sobolev space definitions (already in Mathlib but specialized), Besov space scaffolding via Littlewood–Paley projections, $L^p$ spaces and interpolation, Sobolev embeddings on bounded domains.</p>
+</li>
+<li>
+<p><strong>Energy estimates (~25 lemmas).</strong> Energy dissipation, energy inequality for weak solutions, local energy inequality, energy flux estimates across time slices. The Ladyzhenskaya projection itself is here.</p>
+</li>
+<li>
+<p><strong>Frequency-localized analysis (~30 lemmas).</strong> Low-frequency and high-frequency decomposition, frequency-localized energy bounds, paradifferential operator calculus basics, commutator estimates between frequency projections and multiplication operators.</p>
+</li>
+<li>
+<p><strong>Discrete bridges (~15 lemmas).</strong> Discrete-to-continuous compactness (the Arzelà–Ascoli analogue), finite-difference approximations preserving energy structure, stability of regularity under discretization.</p>
+</li>
+<li>
+<p><strong>Averaged estimates (~10 lemmas).</strong> Tao's averaged-projection framework — the regularity criteria expressed as time-averaged bounds rather than pointwise bounds.</p>
+</li>
+<li>
+<p><strong>Target statement (~5 lemmas).</strong> The conditional regularity theorem: assuming certain averaged bounds, prove smoothness. This is the "if" direction; the hard part is establishing the averaged bounds from the energy inequality.</p>
+</li>
+</ul>
+<p>Each of those is roughly 50–200 lines of Lean. The whole codebase is around 12,000 lines of Lean, 0 sorries in the formalized parts, and a few <code>sorry</code>-tagged lemmas where I'm waiting on upstream Mathlib analysis.</p>
+<h2 id="three-things-i-didnt-expect-to-learn">Three things I didn't expect to learn</h2>
+<p><strong>1. The constants matter more than I expected.</strong> Informal proofs in harmonic analysis are notorious for "constants we don't track." Formal proofs force you to track them — and you discover that some of your standard arguments work only because the constant on one term happens to dominate the constant on another. Once you write it down, you can no longer fudge it. This has actually made my informal analytic work sharper.</p>
+<p><strong>2. The bottleneck is definitions, not proofs.</strong> The hardest part of formalizing this project wasn't proving any individual lemma. It was deciding on the <em>right</em> definitions. Should Sobolev spaces use Mathlib's existing <code>MeasureTheory.Measure.EMD.AEDiscrete</code> or a specialized one for distributions? Should the regularity criterion use a Sobolev norm, a Besov norm, or a frequency-decomposed norm? Each choice locks in 50 lemmas downstream. I'd guess 40% of the formalization time was definitional infrastructure.</p>
+<p><strong>3. The community is the asset.</strong> When I got stuck on a paradifferential commutator estimate, the right answer wasn't to grind alone — it was a Lean Zulip thread that resolved in two days. The community of formal-analytic-mathematicians is small (a few dozen active contributors) but unusually generous. Several of the lemmas in my codebase were co-authored or contributed by people I've never met in person. That's a different research culture from the rest of math and I find it energizing.</p>
+<h2 id="whats-next">What's next</h2>
+<p>Three research-level extensions on the roadmap:</p>
+<ol>
+<li>
+<p><strong>Tao's averaged-projection regularity criterion in full.</strong> I have the framework; the missing piece is a sharper discrete-to-continuous estimate. I expect 30–50 more lemmas before this lands.</p>
+</li>
+<li>
+<p><strong>Numerical-PDE bridge.</strong> Connecting the discrete lemmas to a working finite-difference Navier–Stokes simulator (probably in Python with <code>numpy</code> + verification of conservation properties). This would let the formalization be tested against actual numerical experiments, not just theoretical consistency.</p>
+</li>
+<li>
+<p><strong>Co-author outreach.</strong> Some of the existing regularity literature would benefit from a Lean formalization. I'm in early conversations with two PDE researchers about formalizing their results as joint work. If you're working on regularity / blow-up questions and want a formal companion to an existing paper, I'd love to chat.</p>
+</li>
+</ol>
+<h2 id="what-this-isnt">What this isn't</h2>
+<p>To manage expectations:</p>
+<ul>
+<li>I'm not claiming to be close to solving the Millennium Problem. The 100 theorems are scaffolding; the final argument is at least an order of magnitude away in formalization effort.</li>
+<li>I'm not claiming the formalization is publication-ready. It's research code, exploratory, with the usual caveats about constant tracking and edge cases.</li>
+<li>I'm not claiming this is the only approach. Other formal-analytic-math efforts are using different frameworks (Isabelle, Coq, HOL Light) with different trade-offs.</li>
+</ul>
+<p>The honest claim is: machine-checked PDE research is now feasible for a single researcher with a serious math background and patience, the Lean 4 ecosystem is rich enough to support it, and the result is useful even before any Clay-Millennium-scale theorem lands.</p>
+<h2 id="for-people-who-want-to-start">For people who want to start</h2>
+<p>If you have Lean 4 installed (<code>elan</code> + <code>lake</code>) and you've worked through <em>Mathematics in Lean</em> or <em>Theorem Proving in Lean 4</em>, here's what I'd suggest for starting a project like this:</p>
+<ul>
+<li><strong>Begin from Mathlib analysis, not from scratch.</strong> Mathlib has Sobolev spaces, distributions, and $L^p$ theory. Build on those.</li>
+<li><strong>Pick a small paper and formalize one result.</strong> Don't try to formalize the regularity argument — formalize one of its supporting lemmas, end-to-end. The supporting lemma will be more useful in Mathlib than a half-done main result.</li>
+<li><strong>Use the Lean Zulip.</strong> Real-time help is the difference between "stuck for a week" and "stuck for two days."</li>
+<li><strong>Keep a constant ledger.</strong> Maintain a separate file documenting what each constant in your lemmas means. Formalization without this becomes unmaintainable.</li>
+</ul>
+<p>The repo is <a href="https://github.com/rollroyces/ns-blowup">github.com/rollroyces/ns-blowup</a>. Lean 4 code, no sorries in the formalized lemmas, AGPL-3.0-or-later. If you're working on formal analytic math, on PDE regularity, or on a different formalization that needs an averaged-estimates library, I'd love to compare notes.</p>
+<p>— Royce</p>
+  <p class="back"><a href="/blog/">&larr; All writing</a></p>
+</div>
+</article>
+</main>
+<footer class="site-footer" role="contentinfo">
+<div class="wrap footer-inner">
+  <ul class="footer-links">
+    <li><a href="mailto:roycelam@umich.edu">roycelam@umich.edu</a></li>
+    <li><a href="https://github.com/rollroyces" rel="me noopener">GitHub</a></li>
+    <li><a href="https://rollroyces.github.io/blog/feed.xml">RSS</a></li>
+    <li><a href="https://orcid.org/0009-0008-9113-769X" rel="me noopener">ORCID</a></li>
+  </ul>
+  <p class="footer-meta">
+    <span>&copy; 2026 Royce Lam</span>
+    <span>Source: <a href="https://github.com/rollroyces/blog">rollroyces/blog</a></span>
+  </p>
+</div>
+</footer>
+</body>
+</html>
