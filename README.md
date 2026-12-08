@@ -2,7 +2,9 @@
 
 Technical writing on **ML for biology**, **applied AI tooling**, and **formal methods** — by [Royce Lam](https://github.com/rollroyces).
 
-Every post is drafted here first — this repo is where they are written, revised, and version-controlled. Published versions go out to Medium and dev.to once those accounts are live; until then this repo is the only canonical home.
+**Read it online: [rollroyces.github.io/blog](https://rollroyces.github.io/blog/)** · [RSS](https://rollroyces.github.io/blog/feed.xml)
+
+The Markdown in `posts/` is the single source of truth. It is written and revised here, and the published site at `rollroyces.github.io/blog/` is generated from it — so a post can never be published in one place and edited in another.
 
 ## Posts
 
@@ -30,8 +32,10 @@ Every post is drafted here first — this repo is where they are written, revise
 ## Structure
 
 ```
-posts/          # post drafts (YAML front matter + markdown body)
+posts/          # post source (YAML front matter + markdown body)
 assets/         # hero images, byte-identical to the live URLs in each post's front matter
+scripts/        # build_site.py — renders posts/ into the published site
+_site/          # generated output, committed so the deploy is a pure upload
 ```
 
 Each post's front matter carries:
@@ -41,22 +45,34 @@ Each post's front matter carries:
 | `title` / `subtitle` | Post headline and deck |
 | `date` | Publication date |
 | `author` | Byline |
-| `tags` | Topic tags — reuse for Medium and dev.to tags |
+| `tags` | Topic tags — reused for the dev.to / Medium tag field |
 | `target` | Where the post is intended to run |
 | `hero_image` | Permanent hosted URL for the hero image |
 | `hero_file` | Matching local copy in `assets/` |
 | `hero_caption` | Caption text and alt text |
 | `repo` | The GitHub repo the post is about |
 
-## Publishing
+## Building
 
-These posts are not published yet — no Medium or dev.to account is currently active, so nothing here links to a platform that doesn't exist. When an account is set up, publish as follows.
+```bash
+python3 scripts/build_site.py            # regenerate _site/ from posts/
+python3 scripts/build_site.py --check    # fail if _site/ is out of date
+```
 
-Both Medium and dev.to accept the markdown body directly.
+Requires `markdown` and `PyYAML`.
+
+Posts are ordered by the numeric filename prefix (`01-`, `02-`, …), **not** by the front-matter date — three posts share `2026-10-15` and four share `2026-11-01`, so a date sort would scramble the editorial sequence. The build is deterministic: the same sources produce byte-identical output.
+
+The `deploy-blog.yml` workflow runs `--check` before deploying, so the published site can never drift from `posts/`.
+
+## Cross-posting
+
+The own site is canonical. To cross-post to dev.to or Medium once those accounts are live:
 
 1. Copy the body of the post file (everything after the front matter).
 2. Upload the hero from `assets/` — or use the `hero_image` URL, which is already permanently hosted.
 3. Use `tags` for the platform's tag field.
+4. Link back to `https://rollroyces.github.io/blog/<slug>/` as the canonical URL.
 
 dev.to supports `dev.to` front matter natively. For Medium, paste the body — the structure is plain markdown with no platform-specific syntax.
 

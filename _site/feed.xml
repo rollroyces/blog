@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Royce Lam — Writing</title>
+  <subtitle>Long-form writing on ML for biology, applied AI tooling, and formal methods — by Royce Lam.</subtitle>
+  <id>https://rollroyces.github.io/blog/</id>
+  <link href="https://rollroyces.github.io/blog/feed.xml" rel="self"/>
+  <link href="https://rollroyces.github.io/blog/"/>
+  <updated>2026-11-01T00:00:00Z</updated>
+  <author><name>Royce Lam</name><uri>https://github.com/rollroyces</uri></author>
+  <rights>AGPL-3.0-or-later for code; text by the author.</rights>
+<entry>
+  <title>Turning exit interviews into attrition signals: a dual-runtime HR-NLP toolkit</title>
+  <link href="https://rollroyces.github.io/blog/employee-voice-analytics-hr-nlp/"/>
+  <id>https://rollroyces.github.io/blog/employee-voice-analytics-hr-nlp/</id>
+  <published>2026-11-01T00:00:00Z</published>
+  <updated>2026-11-01T00:00:00Z</updated>
+  <author><name>Royce Lam</name><uri>https://github.com/rollroyces</uri></author>
+  <summary type="text">How employee-voice-analytics combines multi-aspect sentiment, a 28-emotion taxonomy, zero-shot HR classification, BERTopic themes, flight-risk scoring, and PII guardrails — in one library that runs locally or on Databricks</summary>
+</entry><entry>
+  <title>Eleven tools and twelve model adapters: building a usable Python layer over the mRNA-therapy AI literature</title>
+  <link href="https://rollroyces.github.io/blog/mrnavax-mrna-cancer-therapy-toolkit/"/>
+  <id>https://rollroyces.github.io/blog/mrnavax-mrna-cancer-therapy-toolkit/</id>
+  <published>2026-11-01T00:00:00Z</published>
+  <updated>2026-11-01T00:00:00Z</updated>
+  <author><name>Royce Lam</name><uri>https://github.com/rollroyces</uri></author>
+  <summary type="text">mrnavax turns a scattered set of published papers into CLI subcommands and typed Protocol contracts — stdlib-only core, 387 tests, PyPI-published</summary>
+</entry><entry>
+  <title>Agentic Power BI generation: from one natural-language prompt to a Git-friendly .pbip workspace</title>
+  <link href="https://rollroyces.github.io/blog/nl2pbip-agentic-power-bi-generation/"/>
+  <id>https://rollroyces.github.io/blog/nl2pbip-agentic-power-bi-generation/</id>
+  <published>2026-11-01T00:00:00Z</published>
+  <updated>2026-11-01T00:00:00Z</updated>
+  <author><name>Royce Lam</name><uri>https://github.com/rollroyces</uri></author>
+  <summary type="text">How nl2pbip builds a TMDL semantic model, a PBIR report surface, and an OPC-compliant .pbit package — with an agentic self-reflection loop and 1,082 tests</summary>
+</entry><entry>
+  <title>Production document AI: a six-stage pipeline with 23 LLM backends, HITL review, and a built-in eval harness</title>
+  <link href="https://rollroyces.github.io/blog/py-idp-production-document-ai/"/>
+  <id>https://rollroyces.github.io/blog/py-idp-production-document-ai/</id>
+  <published>2026-11-01T00:00:00Z</published>
+  <updated>2026-11-01T00:00:00Z</updated>
+  <author><name>Royce Lam</name><uri>https://github.com/rollroyces</uri></author>
+  <summary type="text">What it actually takes to ship AI document processing that someone can run in production — schema-driven extraction, human-in-the-loop review, and measuring per-field accuracy instead of vibes</summary>
+</entry><entry>
+  <title>100 theorems toward Navier–Stokes regularity in Lean 4</title>
+  <link href="https://rollroyces.github.io/blog/ns-blowup-100-lemmas-navier-stokes-lean-4/"/>
+  <id>https://rollroyces.github.io/blog/ns-blowup-100-lemmas-navier-stokes-lean-4/</id>
+  <published>2026-10-15T00:00:00Z</published>
+  <updated>2026-10-15T00:00:00Z</updated>
+  <author><name>Royce Lam</name><uri>https://github.com/rollroyces</uri></author>
+  <summary type="text">What I learned formalizing 100+ lemmas on the way to a regularity proof for the incompressible Navier–Stokes equations — and why I think machine-checked math is now within reach for serious research</summary>
+</entry><entry>
+  <title>9 SQL dialects from one grammar: how speaksql transpiles natural language to vendor-specific SQL</title>
+  <link href="https://rollroyces.github.io/blog/speaksql-9-sql-dialects-one-grammar/"/>
+  <id>https://rollroyces.github.io/blog/speaksql-9-sql-dialects-one-grammar/</id>
+  <published>2026-10-15T00:00:00Z</published>
+  <updated>2026-10-15T00:00:00Z</updated>
+  <author><name>Royce Lam</name><uri>https://github.com/rollroyces</uri></author>
+  <summary type="text">Designing a multi-dialect NL→SQL transpiler that targets Postgres, MySQL, Snowflake, BigQuery, SQL Server, Databricks, DuckDB, SQLite, and SAP HANA — without forking the grammar</summary>
+</entry><entry>
+  <title>Multi-modal cfDNA fragmentomics for ultra-early cancer detection</title>
+  <link href="https://rollroyces.github.io/blog/deepcatch-multi-modal-cfdna-fragmentomics/"/>
+  <id>https://rollroyces.github.io/blog/deepcatch-multi-modal-cfdna-fragmentomics/</id>
+  <published>2026-10-15T00:00:00Z</published>
+  <updated>2026-10-15T00:00:00Z</updated>
+  <author><name>Royce Lam</name><uri>https://github.com/rollroyces</uri></author>
+  <summary type="text">How performance-weighted fusion of fragment-size, methylation, and sequence features pushed our multi-cancer screen below 0.001% VAF</summary>
+</entry>
+</feed>

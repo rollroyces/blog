@@ -7,7 +7,7 @@ tags: applied-ai, powerbi, power-bi, llm, agentic-ai, data-engineering, business
 target: Medium / dev.to (intended venue - no account live yet)
 hero_image: https://raw.githubusercontent.com/rollroyces/nl2pbip/main/assets/architecture.png
 hero_file: assets/nl2pbip-architecture.png
-hero_caption: The nl2pbip architecture: LLM planner, TMDL writer, PBIR layout engine, and the .pbit exporter.
+hero_caption: "The nl2pbip architecture: LLM planner, TMDL writer, PBIR layout engine, and the .pbit exporter."
 repo: https://github.com/rollroyces/nl2pbip
 ---
 
