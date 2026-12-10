@@ -90,6 +90,24 @@ The own site is canonical. To cross-post to dev.to or Medium once those accounts
 
 dev.to supports `dev.to` front matter natively. For Medium, paste the body — the structure is plain markdown with no platform-specific syntax.
 
+### Pre-built packs
+
+`scripts/make_crosspost_packs.py` writes a ready-to-paste file per post per platform:
+
+```
+cross_post/devto/<slug>.md     # dev.to front matter: title, published, description,
+                                # tags, cover_image, canonical_url
+cross_post/medium/<slug>.md    # title as H1, subtitle as dek, body verbatim
+```
+
+Regenerate them with:
+
+```bash
+python3 scripts/make_crosspost_packs.py
+```
+
+Each dev.to pack carries `canonical_url` pointing back at the own site, so a copy on another platform sends readers to the original instead of competing with it. The Medium pack strips the body's own H1 so the headline does not print twice.
+
 ## Hero images
 
 Five heroes are real artifacts from the projects themselves. Two were generated for this series:
