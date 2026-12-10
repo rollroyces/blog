@@ -42,6 +42,13 @@ jobs:
       - name: Install build dependencies
         run: pip install --disable-pip-version-check markdown PyYAML
 
+      - name: Check the posts render like GitHub renders them
+        # GFM lets a list interrupt a paragraph; Python's markdown library
+        # does not. Without this check, a post that relies on GFM's
+        # behaviour silently publishes with its lists flattened into
+        # run-on text. The source scan needs no network access.
+        run: python3 scripts/check_render.py
+
       - name: Verify the committed site matches posts/
         # The gate: a published site that has drifted from its source is a
         # silent lie. This fails the build when _site/ is stale, so the

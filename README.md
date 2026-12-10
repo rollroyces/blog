@@ -57,6 +57,8 @@ Each post's front matter carries:
 ```bash
 python3 scripts/build_site.py            # regenerate _site/ from posts/
 python3 scripts/build_site.py --check    # fail if _site/ is out of date
+python3 scripts/check_render.py          # fail if a post would render unlike GitHub
+python3 scripts/fix_list_breaks.py       # insert the blank lines GFM needs
 ```
 
 Requires `markdown` and `PyYAML`.
@@ -64,6 +66,18 @@ Requires `markdown` and `PyYAML`.
 Posts are ordered by the numeric filename prefix (`01-`, `02-`, …), **not** by the front-matter date — three posts share `2026-10-15` and four share `2026-11-01`, so a date sort would scramble the editorial sequence. The build is deterministic: the same sources produce byte-identical output.
 
 The `deploy-blog.yml` workflow runs `--check` before deploying, so the published site can never drift from `posts/`.
+
+### One Markdown rule to keep
+
+**A list needs a blank line before it.** GFM (GitHub, dev.to, Medium) lets a list interrupt a paragraph; Python's markdown library does not. Without the blank line the published page quietly flattens the list into one run-on paragraph, while GitHub renders it correctly — so the bug is only visible on the blog.
+
+`scripts/check_render.py` catches this two ways: a source scan for a list that directly follows a prose line, and (with `--render`) a comparison of each post's HTML against GitHub's own markdown API. The source scan runs in CI and needs no network access; `--render` is for local verification.
+
+`scripts/fix_list_breaks.py` inserts the missing blank lines.
+
+### One Markdown rule to avoid
+
+Do not soft-wrap a paragraph across lines. GFM does not turn a single newline into a line break, so a wrapped paragraph renders as one long line — which is why the renderer deliberately does **not** enable `nl2br`.
 
 ## Cross-posting
 

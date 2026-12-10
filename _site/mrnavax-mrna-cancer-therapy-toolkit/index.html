@@ -52,23 +52,29 @@
 <p>The design constraint I set at the start was strict: <strong>the core is stdlib-only</strong>. No numpy, no torch, no pandas in the core path. Everything that needs a heavy model goes behind a Protocol contract.</p>
 <h2 id="the-eleven-tools">The eleven tools</h2>
 <p>Each tool is a CLI subcommand and imports cleanly as a Python module. They group into four layers:</p>
-<p><strong>Sequence design</strong><br />
-- <code>codon</code> — CAI, GC content, rare-codon analysis<br />
-- <code>construct</code> — construct assembly with CAI reporting<br />
-- <code>utr-design</code> — combined UTR scoring<br />
-- <code>LinearDesign</code> — the O(L) linear-time Pareto-optimal mRNA design DP<br />
-- <code>RiboDecode</code> — integration with the Li et al. 2025 ribosome-decoding model</p>
-<p><strong>Variant prioritization</strong><br />
-- <code>variant-regulatory</code> — variant classification with high-impact calling<br />
-- <code>AlphaMissense</code> — integration with Cheng et al. 2023<br />
-- <code>BLOSUM62</code> + Chou-Fasman — substitution and secondary-structure heuristics</p>
-<p><strong>Therapeutic targeting</strong><br />
-- <code>neoantigen</code> — candidate generation<br />
-- <code>trial</code> — TrialGPT-style clinical-trial matching, with the Sim-ICL in-context-learning approach<br />
-- <code>lnp</code> — lipid-nanoparticle composition targeting<br />
-- <code>scrna</code> — single-cell expression analysis with clustering<br />
-- <code>spatial</code> — tissue module discovery<br />
-- <code>manufacture</code> — manufacturability scoring with pass/fail checks</p>
+<p><strong>Sequence design</strong></p>
+<ul>
+<li><code>codon</code> — CAI, GC content, rare-codon analysis</li>
+<li><code>construct</code> — construct assembly with CAI reporting</li>
+<li><code>utr-design</code> — combined UTR scoring</li>
+<li><code>LinearDesign</code> — the O(L) linear-time Pareto-optimal mRNA design DP</li>
+<li><code>RiboDecode</code> — integration with the Li et al. 2025 ribosome-decoding model</li>
+</ul>
+<p><strong>Variant prioritization</strong></p>
+<ul>
+<li><code>variant-regulatory</code> — variant classification with high-impact calling</li>
+<li><code>AlphaMissense</code> — integration with Cheng et al. 2023</li>
+<li><code>BLOSUM62</code> + Chou-Fasman — substitution and secondary-structure heuristics</li>
+</ul>
+<p><strong>Therapeutic targeting</strong></p>
+<ul>
+<li><code>neoantigen</code> — candidate generation</li>
+<li><code>trial</code> — TrialGPT-style clinical-trial matching, with the Sim-ICL in-context-learning approach</li>
+<li><code>lnp</code> — lipid-nanoparticle composition targeting</li>
+<li><code>scrna</code> — single-cell expression analysis with clustering</li>
+<li><code>spatial</code> — tissue module discovery</li>
+<li><code>manufacture</code> — manufacturability scoring with pass/fail checks</li>
+</ul>
 <p>And <code>predict</code>, which upgrades from a mock to a <strong>live AlphaGenome Atlas</strong> call when an API key is configured.</p>
 <p>The end-to-end run is the point:</p>
 <pre><code class="language-text">mrnavax end-to-end demo (mock mode)
