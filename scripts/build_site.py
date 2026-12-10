@@ -261,10 +261,17 @@ def render_body(body):
     The post's Markdown opens with an H1 that repeats the title the layout
     already renders. Left in, it would print the headline twice and put a
     duplicate entry at the top of the table of contents, so it is stripped.
+
+    The extension list deliberately excludes nl2br. GFM does not turn a
+    single newline inside a paragraph into a line break, so enabling it
+    would make the published post differ from how GitHub, dev.to and
+    Medium render the same Markdown. It was a no-op for the current
+    posts, but only because the source happens to avoid soft-wrapped
+    paragraphs -- a future edit could break that silently.
     """
     body = re.sub(r"\A\s*#\s+[^\n]*\n+", "", body)
     md = markdown.Markdown(
-        extensions=["fenced_code", "tables", "toc", "attr_list", "sane_lists", "nl2br"]
+        extensions=["fenced_code", "tables", "toc", "attr_list", "sane_lists"]
     )
     html_out = md.convert(body)
     toc = md.toc

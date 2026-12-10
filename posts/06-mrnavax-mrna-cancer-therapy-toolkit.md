@@ -24,6 +24,7 @@ The design constraint I set at the start was strict: **the core is stdlib-only**
 Each tool is a CLI subcommand and imports cleanly as a Python module. They group into four layers:
 
 **Sequence design**
+
 - `codon` — CAI, GC content, rare-codon analysis
 - `construct` — construct assembly with CAI reporting
 - `utr-design` — combined UTR scoring
@@ -31,11 +32,13 @@ Each tool is a CLI subcommand and imports cleanly as a Python module. They group
 - `RiboDecode` — integration with the Li et al. 2025 ribosome-decoding model
 
 **Variant prioritization**
+
 - `variant-regulatory` — variant classification with high-impact calling
 - `AlphaMissense` — integration with Cheng et al. 2023
 - `BLOSUM62` + Chou-Fasman — substitution and secondary-structure heuristics
 
 **Therapeutic targeting**
+
 - `neoantigen` — candidate generation
 - `trial` — TrialGPT-style clinical-trial matching, with the Sim-ICL in-context-learning approach
 - `lnp` — lipid-nanoparticle composition targeting
